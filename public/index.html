@@ -79,9 +79,7 @@
       <div><label for="valor">Valor pago (R$)</label>
       <input id="valor" inputmode="decimal" placeholder="0,00" required></div>
     </div>
-    <label for="nsu">NSU / autorização <small>(no comprovante da maquininha)</small></label>
-    <input id="nsu" autocomplete="off" required>
-    <label for="foto">Foto do comprovante</label>
+    <label for="foto">Foto do comprovante <small>(valor e data bem visíveis)</small></label>
     <input id="foto" type="file" accept="image/*" required>
     <img id="prev" class="hide" alt="Pré-visualização do comprovante">
     <div class="err" id="erro" role="alert"></div>
@@ -139,14 +137,13 @@ $('foto').addEventListener('change',e=>{
 $('f').addEventListener('submit', async e=>{
   e.preventDefault(); $('erro').textContent='';
   const nome=$('nome').value.trim(), cpf=$('cpf').value.replace(/\D/g,''),
-        nsu=$('nsu').value.trim(), data=$('data').value, file=$('foto').files[0],
+        data=$('data').value, file=$('foto').files[0],
         valor=parseFloat($('valor').value.replace(/\./g,'').replace(',','.'));
   if(nome.length<3) return $('erro').textContent='Informe seu nome completo.';
   if(!cpfValido(cpf)) return $('erro').textContent='CPF inválido.';
   if(!data||data<'2026-11-26'||data>'2026-12-02') return $('erro').textContent='A data deve estar entre 26/11 e 02/12.';
   if(!(valor>=1&&valor<=2000)) return $('erro').textContent='Informe o valor pago (entre R$ 1,00 e R$ 2.000,00).';
-  if(nsu.length<3) return $('erro').textContent='Informe o NSU do comprovante.';
-  if(!file) return $('erro').textContent='Anexe a foto do comprovante.';
+  if(!file) return $('erro').textContent='Anexe a foto do comprovante (com o valor e a data visíveis).';
   $('btn').disabled=true; $('btn').textContent='Enviando…';
   try{
     const blob=await comprimir(file);
@@ -156,13 +153,11 @@ $('f').addEventListener('submit', async e=>{
     if(!r.ok) throw new Error('upload');
     r=await fetch(`${SB_URL}/rest/v1/bf_comprovantes`,{method:'POST',
       headers:{...h,'Content-Type':'application/json',Prefer:'return=minimal'},
-      body:JSON.stringify({nome,cpf,data_compra:data,valor:+valor.toFixed(2),nsu,foto_path:path})});
-    if(r.status===409) throw new Error('dup');
+      body:JSON.stringify({nome,cpf,data_compra:data,valor:+valor.toFixed(2),foto_path:path})});
     if(!r.ok) throw new Error('insert');
     $('f').classList.add('hide'); $('done').classList.remove('hide'); window.scrollTo(0,0);
   }catch(x){
-    $('erro').textContent = x.message==='dup' ? 'Este comprovante (NSU) já foi enviado.'
-      : 'Não foi possível enviar agora. Confira sua conexão e tente novamente.';
+    $('erro').textContent = 'Não foi possível enviar agora. Confira sua conexão e tente novamente.';
   }finally{ $('btn').disabled=false; $('btn').textContent='Enviar comprovante'; }
 });
 $('outro').addEventListener('click',()=>{

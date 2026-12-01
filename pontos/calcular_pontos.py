@@ -6,7 +6,7 @@ Uso: python calcular_pontos.py [data/compras.csv] [saida/pontos_blackfriday.xlsx
 Entrada (CSV com ';' ou ',', inclusive a exportacao da tabela bf_comprovantes do Supabase): cpf;nome;data_compra;valor;id_comprovante
  - data_compra: AAAA-MM-DD ou DD/MM/AAAA
  - valor: aceita 18,50 / 18.50 / 1.234,56
- - id_comprovante: NSU/autorizacao da maquininha (evita pontuar o mesmo comprovante 2x)
+ - id_comprovante: NSU da maquininha, se houver, ou id do registro (evita pontuar a mesma linha 2x)
 """
 import csv
 import json
@@ -70,8 +70,9 @@ def processar(caminho_csv, config):
         delim = ";" if amostra.count(";") >= amostra.count(",") else ","
         for n, linha in enumerate(csv.DictReader(f, delimiter=delim), start=2):
             # exportacao do Supabase usa a coluna "nsu" e traz "status"
-            if "id_comprovante" not in linha and "nsu" in linha:
-                linha["id_comprovante"] = linha["nsu"]
+            if "id_comprovante" not in linha:
+                # exportacao do Supabase: usa o NSU quando existir; senao o id do registro (uuid)
+                linha["id_comprovante"] = (linha.get("nsu") or linha.get("id") or "").strip()
             def rej(motivo):
                 rejeitadas.append({"linha": n, **linha, "motivo": motivo})
             if "status" in linha and (linha["status"] or "").strip().lower() != "aprovado":
@@ -90,7 +91,7 @@ def processar(caminho_csv, config):
                     rej(f"Fora do periodo da campanha ({ini:%d/%m/%Y} a {fim:%d/%m/%Y})"); continue
                 comp = (linha.get("id_comprovante") or "").strip()
                 if not comp:
-                    rej("Comprovante sem identificador (NSU)"); continue
+                    rej("Linha sem identificador (nsu/id)"); continue
                 if comp in vistos:
                     rej("Comprovante duplicado"); continue
                 vistos.add(comp)

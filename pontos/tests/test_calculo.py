@@ -45,5 +45,15 @@ class T(unittest.TestCase):
         self.assertEqual(resumo[0]["pontos"], 21)
         self.assertEqual(len(rej), 1)
 
+    def test_sem_nsu_usa_id(self):
+        import tempfile
+        with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False, encoding="utf-8") as f:
+            f.write("id,nome,cpf,data_compra,valor,nsu,status\n"
+                    "u-1,A,52998224725,2026-11-27,10.50,,aprovado\n"
+                    "u-2,A,52998224725,2026-11-27,5.00,,aprovado\n")
+        resumo, ac, rej = processar(f.name, CFG)
+        self.assertEqual(resumo[0]["pontos"], 31)
+        self.assertEqual(rej, [])
+
 if __name__ == "__main__":
     unittest.main()

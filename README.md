@@ -3,7 +3,7 @@
 Cada R$ 1,00 gasto no freezer da sede = **2 pontos** no clube da Luna (lunagelato.com.br).
 
 ## Fluxo
-1. O cliente le o QR code no freezer, abre a pagina (`public/index.html`), informa nome, CPF, data, valor, NSU e anexa a foto do comprovante.
+1. O cliente le o QR code no freezer, abre a pagina (`public/index.html`), informa nome, CPF, data, valor e anexa a foto do comprovante (NSU nao e mais pedido).
 2. O envio vai para o Supabase (tabela `bf_comprovantes` + bucket privado `bf-comprovantes`) com status `pendente`. O publico so consegue **enviar**; nao le, altera nem apaga nada (RLS).
 3. A conferencia e feita em https://blackfridayluna.vercel.app/validar (login do sistema Luna; so perfis master ou marketing). A pagina mostra a foto ao lado dos dados e tem os botoes Aprovar/Rejeitar.
 4. Na mesma pagina, o botao "CSV dos aprovados" baixa o arquivo. Rode `cd pontos && python calcular_pontos.py arquivo.csv`.
@@ -22,7 +22,7 @@ cd pontos && python -m unittest discover -s tests
 ```
 
 ## Formato de `pontos/data/compras.csv` (separador `;`)
-`cpf;nome;data_compra;valor;id_comprovante` — data `AAAA-MM-DD` ou `DD/MM/AAAA`; valor `18,50`.
+`cpf;nome;data_compra;valor;id_comprovante` (na exportacao do Supabase, o id do registro vale como identificador quando nao ha NSU) — data `AAAA-MM-DD` ou `DD/MM/AAAA`; valor `18,50`.
 
 ## Regras (em `pontos/config.json`)
 - `pontos_por_real`: 2.
